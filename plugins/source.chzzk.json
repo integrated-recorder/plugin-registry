@@ -1,0 +1,40 @@
+{
+  "id": "chzzk",
+  "type": "source",
+  "publisher": {
+    "kind": "first_party"
+  },
+  "name": "CHZZK",
+  "repository": "https://github.com/integrated-recorder/source.chzzk",
+  "channels": {
+    "stable": "0.1.0"
+  },
+  "releases": [
+    {
+      "version": "0.1.0",
+      "protocol": {
+        "name": "source",
+        "version": 1
+      },
+      "source_commit": "22a986e0dff2c2c41b13666648b4d2a0de2ae55b",
+      "artifacts": [
+        {
+          "os": "linux",
+          "arch": "amd64",
+          "url": "https://github.com/integrated-recorder/source.chzzk/releases/download/v0.1.0/integrated-recorder-adapter-chzzk_linux_amd64",
+          "filename": "integrated-recorder-adapter-chzzk",
+          "size": 5935256,
+          "sha256": "3ff5ce1bf71d5c12464ce1b4d9fa117d01d355934401765721c1da329469c982"
+        },
+        {
+          "os": "linux",
+          "arch": "arm64",
+          "url": "https://github.com/integrated-recorder/source.chzzk/releases/download/v0.1.0/integrated-recorder-adapter-chzzk_linux_arm64",
+          "filename": "integrated-recorder-adapter-chzzk",
+          "size": 5701784,
+          "sha256": "bde6d4c1e6dde9c0b2956a346853e8a1593461cdd02dc308fc4919546cf0206f"
+        }
+      ]
+    }
+  ]
+}
