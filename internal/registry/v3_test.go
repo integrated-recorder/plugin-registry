@@ -36,7 +36,7 @@ func TestV3ValidPublishersAndEmptyCatalog(t *testing.T) {
 			t.Fatalf("valid %s plugin rejected: %v", p.Publisher.Kind, err)
 		}
 	}
-	if _, err := ValidateSourceV3(sourceBytesV3(t, pluginV3("third", "source", "1", "third_party", "https://code.example/owner/source"))); err != nil {
+	if _, err := ValidateSourceV3(sourceBytesV3(t, pluginV3("third", "source", "1.0.0", "third_party", "https://code.example/owner/source"))); err != nil {
 		t.Fatalf("third-party non-GitHub repository rejected: %v", err)
 	}
 	data, err := BuildV3(nil)
@@ -93,16 +93,16 @@ func TestV3RejectsStrictShapeAndPublisherPolicyViolations(t *testing.T) {
 	cases := map[string]PluginV3{
 		"publisher kind": func() PluginV3 { p := valid; p.Publisher.Kind = "community"; return p }(),
 		"first party external owner": func() PluginV3 {
-			return pluginV3("soop", "source", "1", "first_party", "https://github.com/another-org/soop")
+			return pluginV3("soop", "source", "1.0.0", "first_party", "https://github.com/another-org/soop")
 		}(),
 		"first party non GitHub": func() PluginV3 {
-			return pluginV3("soop", "source", "1", "first_party", "https://git.example/integrated-recorder/soop")
+			return pluginV3("soop", "source", "1.0.0", "first_party", "https://git.example/integrated-recorder/soop")
 		}(),
 		"first party nonstandard port": func() PluginV3 {
-			return pluginV3("soop", "source", "1", "first_party", "https://github.com:444/integrated-recorder/soop")
+			return pluginV3("soop", "source", "1.0.0", "first_party", "https://github.com:444/integrated-recorder/soop")
 		}(),
-		"reserved source hls":    pluginV3("hls", "source", "1", "third_party", "https://github.com/example/hls"),
-		"reserved storage local": pluginV3("local", "storage", "1", "first_party", "https://github.com/integrated-recorder/storage.local"),
+		"reserved source hls":    pluginV3("hls", "source", "1.0.0", "third_party", "https://github.com/example/hls"),
+		"reserved storage local": pluginV3("local", "storage", "1.0.0", "first_party", "https://github.com/integrated-recorder/storage.local"),
 		"protocol family": func() PluginV3 {
 			p := valid
 			p.Releases[0].Protocol.Name = "storage"
@@ -122,13 +122,13 @@ func TestV3RejectsStrictShapeAndPublisherPolicyViolations(t *testing.T) {
 }
 
 func TestV3DeterministicBuilderAndV2Projection(t *testing.T) {
-	a := pluginV3("zeta", "source", "2", "third_party", "https://github.com/example/zeta")
+	a := pluginV3("zeta", "source", "2.0.0", "third_party", "https://github.com/example/zeta")
 	a2 := a.Releases[0]
-	a2.Version = "1"
+	a2.Version = "1.0.0"
 	a2.SourceCommit = strings.Repeat("2", 40)
 	a.Releases = append(a.Releases, a2)
 	a.Releases[0].Artifacts = append(a.Releases[0].Artifacts, artifact("zeta", "source", "darwin", "arm64"))
-	b := pluginV3("alpha", "storage", "1", "first_party", "https://github.com/integrated-recorder/storage.alpha")
+	b := pluginV3("alpha", "storage", "1.0.0", "first_party", "https://github.com/integrated-recorder/storage.alpha")
 	first, err := BuildV3([]PluginV3{a, b})
 	if err != nil {
 		t.Fatal(err)
@@ -144,7 +144,7 @@ func TestV3DeterministicBuilderAndV2Projection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Plugins[0].ID != "alpha" || c.Plugins[1].Releases[0].Version != "1" || c.Plugins[1].Releases[1].Artifacts[0].OS != "darwin" {
+	if c.Plugins[0].ID != "alpha" || c.Plugins[1].Releases[0].Version != "1.0.0" || c.Plugins[1].Releases[1].Artifacts[0].OS != "darwin" {
 		t.Fatalf("v3 output order is unstable: %#v", c)
 	}
 	compat, err := BuildV2Projection([]PluginV3{a, b})
@@ -162,7 +162,7 @@ func TestV3DeterministicBuilderAndV2Projection(t *testing.T) {
 
 func TestLoadPluginsV3RequiresCanonicalOnePluginFiles(t *testing.T) {
 	dir := t.TempDir()
-	p := pluginV3("soop", "source", "1", "third_party", "https://github.com/example/soop")
+	p := pluginV3("soop", "source", "1.0.0", "third_party", "https://github.com/example/soop")
 	if err := os.WriteFile(filepath.Join(dir, "source.soop.json"), sourceBytesV3(t, p), 0600); err != nil {
 		t.Fatal(err)
 	}

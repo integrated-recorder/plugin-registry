@@ -115,6 +115,39 @@ func TestCheckImmutabilityV3AllowsAppendAndChannelMove(t *testing.T) {
 	}
 }
 
+func TestCheckImmutabilityV3RejectsNoncanonicalNewReleaseVersion(t *testing.T) {
+	for _, version := range []string{"0.1.1-rc.1", "0.1.1+build.1", "00.1.1", "0.1"} {
+		t.Run(version, func(t *testing.T) {
+			dir, p := fixtureRepoV3(t)
+			next := p.Releases[0]
+			next.Version = version
+			next.SourceCommit = strings.Repeat("2", 40)
+			p.Releases = append(p.Releases, next)
+			p.Channels["stable"] = version
+			writePluginV3(t, dir, p)
+			if err := CheckImmutabilityV3(dir, "main", filepath.Join(dir, "plugins")); err == nil {
+				t.Fatalf("new noncanonical release version %q accepted", version)
+			}
+		})
+	}
+}
+
+func TestCheckImmutabilityV3RejectsNewArtifactForHistoricalNoncanonicalVersion(t *testing.T) {
+	dir, p := fixtureRepoV3(t)
+	legacyVersion := "0.1.0-rc.1"
+	p.Releases[0].Version = legacyVersion
+	p.Channels["stable"] = legacyVersion
+	writePluginV3(t, dir, p)
+	gitTest(t, dir, "add", "plugins")
+	gitTest(t, dir, "commit", "--amend", "--no-edit")
+
+	p.Releases[0].Artifacts = append(p.Releases[0].Artifacts, artifact("soop", "source", "darwin", "arm64"))
+	writePluginV3(t, dir, p)
+	if err := CheckImmutabilityV3(dir, "main", filepath.Join(dir, "plugins")); err == nil {
+		t.Fatal("new artifact for historical noncanonical release accepted")
+	}
+}
+
 func TestCheckImmutabilityV3RejectsReleaseMutationAndDeletion(t *testing.T) {
 	for _, mode := range []string{"changed digest", "deleted release"} {
 		t.Run(mode, func(t *testing.T) {
