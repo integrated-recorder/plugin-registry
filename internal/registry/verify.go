@@ -285,6 +285,29 @@ func probeExecutable(ctx context.Context, p Plugin, r Release, binary, adapterRu
 		cmd.Stderr = io.Discard
 		if err := cmd.Run(); err != nil {
 			if isOfficialNFS(p) && cmd.ProcessState != nil {
+				// Only expose the pinned runner's check code. Never print
+				// provider stderr, descriptor data or configuration.
+				var failed struct {
+					Checks []struct {
+						Name string `json:"name"`
+						Pass bool   `json:"pass"`
+					} `json:"checks"`
+				}
+				if json.Unmarshal(out.Bytes(), &failed) == nil {
+					for _, check := range failed.Checks {
+						if !check.Pass {
+							switch check.Name {
+							case "config", "launch_config", "workspace", "credential", "process_start",
+								"descriptor", "descriptor_validation", "shutdown", "restart", "restart_descriptor",
+								"descriptor_stability", "configure", "probe", "fixture_data", "put", "stat",
+								"read", "range_read", "invalid_range", "atomic_replace", "incomplete_put_rejected",
+								"failed_replace_preserves_old", "list_setup", "list_first_page", "list_second_page",
+								"delete", "idempotent_delete", "missing_stat", "missing_read", "context_cancel":
+								return fmt.Errorf("isolated NFS conformance failed at %s", check.Name)
+							}
+						}
+					}
+				}
 				return fmt.Errorf("isolated NFS conformance failed (exit %d)", cmd.ProcessState.ExitCode())
 			}
 			return errors.New("storage conformance failed")

@@ -49,11 +49,14 @@ if [ "${IR_CHECK_SERVER:-}" = 1 ]; then
     exit 0
 fi
 # The source bind mount is read-only and may have restrictive host ownership.
-cp /input/provider /tmp/provider
-chmod 0555 /tmp/provider
+cp /input/provider /tmp/provider || exit 33
+chmod 0555 /tmp/provider || exit 34
 umask 077
 printf '%s\n' '{"values":{"server":"127.0.0.1","export":"/nfs"}}' >/tmp/config.json
-chown 65534:65534 /tmp/config.json
+chown 65534:65534 /tmp/config.json || exit 35
+setpriv --reuid=65534 --regid=65534 --clear-groups \
+    --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs \
+    sh -ec 'test -x /input/core-runner && test -r /tmp/config.json && test -x /tmp/provider' || exit 36
 timeout --kill-after=5s 125s setpriv --reuid=65534 --regid=65534 --clear-groups \
     --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs \
     /input/core-runner --binary /tmp/provider --config /tmp/config.json --json
