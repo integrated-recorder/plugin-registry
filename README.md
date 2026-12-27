@@ -6,7 +6,7 @@
 
 ## 현재 배포 catalog
 
-Owncast `0.2.0`이 first-party source plugin으로 공식 catalog에 등록되어 있습니다.
+CHZZK `0.1.2`와 Owncast `0.2.0`이 공식 카탈로그에 등록된 소스 플러그인입니다.
 
 - v3 catalog: [catalog-v3.json](https://integrated-recorder.github.io/plugin-registry/catalog-v3.json)
 - v2 호환 catalog: [catalog.json](https://integrated-recorder.github.io/plugin-registry/catalog.json)

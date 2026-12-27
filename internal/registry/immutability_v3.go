@@ -60,6 +60,27 @@ func CheckImmutabilityV3(repoDir, baseRef, pluginsDir string) error {
 			}
 		}
 	}
+	// Catalog parsing remains permissive for historical releases. New release
+	// identities entering through this publication gate must use the numeric
+	// portion of the official vMAJOR.MINOR.PATCH tag.
+	for _, p := range current {
+		oldArtifacts := make(map[string]bool)
+		if previous, exists := base[p.ID]; exists {
+			for _, release := range previous.Releases {
+				for _, artifact := range release.Artifacts {
+					oldArtifacts[release.Version+"#"+artifact.OS+"/"+artifact.Arch] = true
+				}
+			}
+		}
+		for _, release := range p.Releases {
+			for _, artifact := range release.Artifacts {
+				key := release.Version + "#" + artifact.OS + "/" + artifact.Arch
+				if !oldArtifacts[key] && !releaseVersionRE.MatchString(release.Version) {
+					return fmt.Errorf("new release artifact %s@%s %s/%s must use numeric MAJOR.MINOR.PATCH", p.ID, release.Version, artifact.OS, artifact.Arch)
+				}
+			}
+		}
+	}
 	return nil
 }
 

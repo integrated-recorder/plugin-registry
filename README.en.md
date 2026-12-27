@@ -6,7 +6,7 @@ This repository is the source of truth for the official Integrated Recorder Plug
 
 ## Published catalog
 
-Owncast `0.2.0` is listed as a first-party source plugin in the official catalog.
+The official catalog lists CHZZK `0.1.2` and Owncast `0.2.0` as first-party source plugins.
 
 - v3 catalog: [catalog-v3.json](https://integrated-recorder.github.io/plugin-registry/catalog-v3.json)
 - v2 compatibility catalog: [catalog.json](https://integrated-recorder.github.io/plugin-registry/catalog.json)

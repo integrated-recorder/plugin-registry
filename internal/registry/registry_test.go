@@ -100,50 +100,59 @@ func TestSemanticValidationRejectsInvalidEntries(t *testing.T) {
 	if err := Validate(Catalog{2, []Plugin{plugin("local", "storage", "1.0.0")}}); err == nil {
 		t.Fatal("remote storage.local must be rejected")
 	}
-	if err := Validate(Catalog{2, []Plugin{plugin("x", "source", "1"), plugin("x", "source", "2")}}); err == nil {
+	if err := Validate(Catalog{2, []Plugin{plugin("x", "source", "1.0.0"), plugin("x", "source", "2.0.0")}}); err == nil {
 		t.Fatal("duplicate plugin ID accepted")
 	}
-	first := plugin("soop", "source", "1")
-	second := plugin("twitch", "source", "1")
+	first := plugin("soop", "source", "1.0.0")
+	second := plugin("twitch", "source", "1.0.0")
 	second.Releases[0].Artifacts[0].Filename = first.Releases[0].Artifacts[0].Filename
 	if err := Validate(Catalog{2, []Plugin{first, second}}); err == nil {
 		t.Fatal("filename owned by another plugin accepted")
 	}
-	p := plugin("soop", "source", "1")
+	p := plugin("soop", "source", "1.0.0")
 	p.Releases = append(p.Releases, p.Releases[0])
 	if err := Validate(Catalog{2, []Plugin{p}}); err == nil {
 		t.Fatal("duplicate release accepted")
 	}
-	p = plugin("soop", "source", "1")
+	p = plugin("soop", "source", "1.0.0")
 	p.Releases[0].Artifacts = append(p.Releases[0].Artifacts, p.Releases[0].Artifacts[0])
 	if err := Validate(Catalog{2, []Plugin{p}}); err == nil {
 		t.Fatal("duplicate platform accepted")
 	}
-	if err := Validate(Catalog{2, []Plugin{plugin("same", "source", "1"), plugin("same", "source", "2")}}); err == nil {
+	if err := Validate(Catalog{2, []Plugin{plugin("same", "source", "1.0.0"), plugin("same", "source", "2.0.0")}}); err == nil {
 		t.Fatal("duplicate filename across plugin ownership accepted")
 	}
 }
 
+func TestHistoricalReleaseVersionsRemainReadable(t *testing.T) {
+	for _, version := range []string{"0.1.0-rc.1", "0.1.0+build.1", "00.1.0", "0.1"} {
+		p := plugin("soop", "source", version)
+		if _, err := ValidateSource(sourceBytes(t, p)); err != nil {
+			t.Errorf("historical version %q rejected: %v", version, err)
+		}
+	}
+}
+
 func TestSamePluginFilenameMayRepeatAcrossVersions(t *testing.T) {
-	p := plugin("soop", "source", "1")
+	p := plugin("soop", "source", "1.0.0")
 	second := p.Releases[0]
-	second.Version = "2"
+	second.Version = "2.0.0"
 	second.SourceCommit = strings.Repeat("2", 40)
 	p.Releases = append(p.Releases, second)
-	p.Channels["stable"] = "2"
+	p.Channels["stable"] = "2.0.0"
 	if err := Validate(Catalog{2, []Plugin{p}}); err != nil {
 		t.Fatalf("normal versioned executable filename rejected: %v", err)
 	}
 }
 
 func TestBuildDeterministicSorting(t *testing.T) {
-	a := plugin("z", "source", "2")
+	a := plugin("z", "source", "2.0.0")
 	a2 := a.Releases[0]
-	a2.Version = "1"
+	a2.Version = "1.0.0"
 	a2.SourceCommit = strings.Repeat("2", 40)
 	a.Releases = append(a.Releases, a2)
 	a.Releases[0].Artifacts = append(a.Releases[0].Artifacts, artifact("z", "source", "darwin", "arm64"))
-	b := plugin("a", "storage", "1")
+	b := plugin("a", "storage", "1.0.0")
 	first, e := Build([]Plugin{a, b})
 	if e != nil {
 		t.Fatal(e)
@@ -159,7 +168,7 @@ func TestBuildDeterministicSorting(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if c.Plugins[0].ID != "a" || c.Plugins[1].Releases[0].Version != "1" {
+	if c.Plugins[0].ID != "a" || c.Plugins[1].Releases[0].Version != "1.0.0" {
 		t.Fatal("catalog order is not deterministic")
 	}
 	if c.Plugins[1].Releases[1].Artifacts[0].OS != "darwin" {
@@ -169,7 +178,7 @@ func TestBuildDeterministicSorting(t *testing.T) {
 
 func TestLoadPluginsRequiresOneCanonicalObjectPerNamedFile(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "source.soop.json"), sourceBytes(t, plugin("soop", "source", "1")), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "source.soop.json"), sourceBytes(t, plugin("soop", "source", "1.0.0")), 0600); err != nil {
 		t.Fatal(err)
 	}
 	got, e := LoadPlugins(dir)
