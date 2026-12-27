@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   validate-build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
@@ -46,6 +46,16 @@ jobs:
           go build -o "$RUNNER_TEMP/adapter-conformance" ./cmd/adapter-conformance
           go build -o "$RUNNER_TEMP/storage-provider-conformance" ./cmd/storage-provider-conformance
 
+      - name: Prepare isolated official NFS conformance fixture
+        env:
+          IR_RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          if [[ -f plugins/storage.nfs.json ]]; then
+            CGO_ENABLED=0 go build -C core -trimpath -o "$RUNNER_TEMP/storage-provider-conformance-static" ./cmd/storage-provider-conformance
+            cp scripts/nfs-storage-conformance "$RUNNER_TEMP/nfs-storage-conformance"
+            scripts/with-nfs-server --prepare
+          fi
+
       - name: Validate Registry and history
         run: |
           go test ./...
@@ -58,9 +68,16 @@ jobs:
           go run ./cmd/registryctl build --output "$RUNNER_TEMP/catalog-b.json" --output-v3 "$RUNNER_TEMP/catalog-v3-b.json"
           cmp "$RUNNER_TEMP/catalog-a.json" "$RUNNER_TEMP/catalog-b.json"
           cmp "$RUNNER_TEMP/catalog-v3-a.json" "$RUNNER_TEMP/catalog-v3-b.json"
-          go run ./cmd/registryctl verify-artifacts \
+
+      - name: Verify approved release bytes and descriptors
+        env:
+          IR_RUNNER_KIND: ${{ runner.environment }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          scripts/with-nfs-server go run ./cmd/registryctl verify-artifacts \
             --adapter-conformance "$RUNNER_TEMP/adapter-conformance" \
-            --storage-conformance "$RUNNER_TEMP/storage-provider-conformance"
+            --storage-conformance "$RUNNER_TEMP/storage-provider-conformance" \
+            --nfs-conformance "$RUNNER_TEMP/nfs-storage-conformance"
 
       - name: Build static Pages output
         run: go run ./cmd/registryctl pages --schemas-dir schemas --output site

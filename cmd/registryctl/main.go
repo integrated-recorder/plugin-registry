@@ -85,6 +85,7 @@ func run(args []string) error {
 		dir := fs.String("plugins-dir", "plugins", "plugin source directory")
 		adapter := fs.String("adapter-conformance", "", "Core adapter-conformance executable")
 		storage := fs.String("storage-conformance", "", "Core storage-provider-conformance executable")
+		nfs := fs.String("nfs-conformance", "", "isolated official NFS conformance runner")
 		if err := fs.Parse(args[1:]); err != nil {
 			return err
 		}
@@ -101,7 +102,7 @@ func run(args []string) error {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 		defer cancel()
-		if err = registry.VerifyArtifacts(ctx, registry.V2Projection(plugins), *adapter, *storage); err != nil {
+		if err = registry.VerifyArtifactsWithNFS(ctx, registry.V2Projection(plugins), *adapter, *storage, *nfs); err != nil {
 			return err
 		}
 		fmt.Printf("verified artifacts and protocol descriptors for %d plugins\n", len(plugins))

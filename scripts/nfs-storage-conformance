@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Called only for the official NFS binary, by registryctl after hash checks.
+set -euo pipefail
+[[ $# == 3 && $1 == --binary && $2 == /* && -f $2 && $3 == --json ]] || exit 2
+runner="$(dirname "$0")/storage-provider-conformance-static"
+export_path=$(docker inspect -f '{{ index .Config.Labels "ir.export" }}' ir-nfs-loopback)
+[[ $export_path =~ ^/tmp/ir-registry\.[[:alnum:]]{8}/export$ ]] || exit 3
+inputs=$(mktemp -d)
+trap 'rm -rf -- "$inputs"' EXIT
+install -m0555 "$2" "$inputs/provider"
+install -m0555 "$runner" "$inputs/core-runner"
+chmod 0755 "$inputs"
+docker run --rm --pull=never --network container:ir-nfs-loopback --read-only \
+  --user 10001:10001 --cap-drop ALL --security-opt no-new-privileges \
+  --pids-limit 128 --memory 512m --cpus 2 --ulimit nofile=4096:4096 \
+  --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777 \
+  --mount "type=bind,src=$inputs,dst=/input,readonly" \
+  busybox:1.37 sh -ec '
+    umask 077
+    printf "{\"values\":{\"server\":\"127.0.0.1\",\"export\":\"%s\"}}\n" "$1" > /tmp/config.json
+    exec /input/core-runner --binary /input/provider --config /tmp/config.json --json
+  ' sh "$export_path"
