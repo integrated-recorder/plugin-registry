@@ -67,6 +67,11 @@ jobs:
           go run ./cmd/registryctl build --output "$RUNNER_TEMP/catalog-b.json" --output-v3 "$RUNNER_TEMP/catalog-v3-b.json"
           cmp "$RUNNER_TEMP/catalog-a.json" "$RUNNER_TEMP/catalog-b.json"
           cmp "$RUNNER_TEMP/catalog-v3-a.json" "$RUNNER_TEMP/catalog-v3-b.json"
+
+      - name: Verify approved release bytes and descriptors
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
           go run ./cmd/registryctl verify-artifacts \
             --adapter-conformance "$RUNNER_TEMP/adapter-conformance" \
             --storage-conformance "$RUNNER_TEMP/storage-provider-conformance" \

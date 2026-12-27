@@ -70,6 +70,8 @@ jobs:
           go run ./cmd/registryctl check-immutability --base origin/main --repo-dir .
 
       - name: Verify approved release bytes and descriptors
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           go run ./cmd/registryctl verify-artifacts \
             --adapter-conformance "$RUNNER_TEMP/adapter-conformance" \
