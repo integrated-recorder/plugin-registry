@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout registry with history
         uses: actions/checkout@v4
@@ -41,12 +41,13 @@ jobs:
           go build -o "$RUNNER_TEMP/storage-provider-conformance" ./cmd/storage-provider-conformance
 
       - name: Prepare isolated official NFS conformance fixture
+        env:
+          IR_RUNNER_KIND: ${{ runner.environment }}
         run: |
           if [[ -f plugins/storage.nfs.json ]]; then
             CGO_ENABLED=0 go build -C core -trimpath -o "$RUNNER_TEMP/storage-provider-conformance-static" ./cmd/storage-provider-conformance
             cp scripts/nfs-storage-conformance "$RUNNER_TEMP/nfs-storage-conformance"
-            docker build --tag integrated-recorder-nfs-conformance:local fixtures/nfs-conformance
-            "$RUNNER_TEMP/nfs-storage-conformance" --check-server
+            scripts/with-nfs-server --prepare
           fi
 
       - name: Test and vet
@@ -71,9 +72,10 @@ jobs:
 
       - name: Verify approved release bytes and descriptors
         env:
+          IR_RUNNER_KIND: ${{ runner.environment }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          go run ./cmd/registryctl verify-artifacts \
+          scripts/with-nfs-server go run ./cmd/registryctl verify-artifacts \
             --adapter-conformance "$RUNNER_TEMP/adapter-conformance" \
             --storage-conformance "$RUNNER_TEMP/storage-provider-conformance" \
             --nfs-conformance "$RUNNER_TEMP/nfs-storage-conformance"

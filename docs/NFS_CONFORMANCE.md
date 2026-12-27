@@ -1,35 +1,33 @@
 # Official NFS provider conformance
 
-The official `nfs` storage provider requires an actual NFSv3 export.
-The Core conformance runner accepts a private JSON configuration with
-`server` and `export` values. The registry uses the isolated fixture only
-for `https://github.com/integrated-recorder/storage.nfs` with ID `nfs`.
-Other providers continue to use the standard Core conformance runner.
+Only the official storage provider with ID `nfs` from
+`https://github.com/integrated-recorder/storage.nfs` uses this fixture.
+A server and an existing export are required for the pinned Core black-box
+runner. Other providers keep the standard runner. Both publication and
+validation still verify source commits, artifact sizes and hashes, release
+metadata, all mandatory operations and the returned descriptor.
 
-The validation and publication workflows build a static, pinned Core runner
-and a local Debian image with NFS-Ganesha and its in-memory filesystem.
-The wrapper starts a disposable container with no network interfaces except
-loopback. The verified provider and Core runner run as UID 65534 with all
-capabilities removed and privilege escalation disabled. The container has
-read-only input mounts, a read-only root filesystem and bounded temporary
-storage, memory, processes and CPU. No host credentials or Docker socket
-are mounted. The NFS service and its export exist only inside the container.
+The disposable GitHub-hosted Ubuntu 24.04 workflow prepares kernel NFSv3
+and rpcbind without starting host services. `scripts/with-nfs-server` refuses
+existing services and exports. It starts a loopback-only Docker network
+namespace and a temporary Linux kernel export in that namespace. The
+`insecure` port option is limited to this loopback test export. Root
+squashing remains enabled. A separate, unprivileged container runs the
+staged verified provider and unchanged static Core runner as 10001:10001,
+with no capabilities, a read-only root and input directory, bounded
+temporary storage and resource limits. It receives no host filesystem
+export bind, credentials or Docker socket. The wrapper tears down the
+services, export and temporary files on exit.
 
-For a Linux host with Docker and the pinned Core checkout in `core`, the
-same fixture can be prepared with the following commands. Use a trusted
-registry checkout and a verified Linux/amd64 provider binary.
+Use the validation workflow for this test. It cannot run on an existing
+server. For separate testing on an isolated export, use the pinned Core
+`storage-provider-conformance` with `--binary`, `--config` and `--json`.
+The private config file should contain
+`{"values":{"server":"192.168.50.12","export":"/test-only"}}`.
+Use only a disposable empty export. The test creates and deletes objects.
 
-```sh
-fixture_dir=$(mktemp -d)
-CGO_ENABLED=0 go build -C core -trimpath -o "$fixture_dir/storage-provider-conformance-static" ./cmd/storage-provider-conformance
-cp scripts/nfs-storage-conformance "$fixture_dir/nfs-storage-conformance"
-docker build --tag integrated-recorder-nfs-conformance:local fixtures/nfs-conformance
-"$fixture_dir/nfs-storage-conformance" --binary /absolute/path/to/provider --json
-rm -rf "$fixture_dir"
-```
-
-This protocol fixture exercises the real NFSv3 wire protocol against Ganesha
-MEM. Production filesystem durability, capacity and migration testing still
-belong in the provider and Core acceptance suites using a Linux kernel NFS
-server. The registry continues to verify artifact size, hash, descriptor,
-source commit and release metadata.
+The in-memory NFS-Ganesha MEM fixture failed the mandatory atomic
+replacement check with this provider. Compatibility with that backend
+is not established. The registry uses a real kernel server and does not
+skip or relax that check. Independent mount, durability and migration
+tests live in the provider and Core acceptance suites.

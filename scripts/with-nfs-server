@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Disposable GitHub-hosted Ubuntu VM only. All network services live in a
+# fresh network namespace containing only loopback.
+set -euo pipefail
+if [[ ${GITHUB_ACTIONS:-} != true || ${IR_RUNNER_KIND:-} != github-hosted ||
+      ${RUNNER_OS:-} != Linux || ${GITHUB_REPOSITORY:-} != integrated-recorder/plugin-registry ||
+      $(uname -s) != Linux || $(uname -m) != x86_64 ||
+      ! -r /etc/os-release ]] || ! grep -qx 'VERSION_ID="24.04"' /etc/os-release; then
+  echo 'Requires the disposable Ubuntu 24.04 x86_64 hosted workflow' >&2
+  exit 1
+fi
+[[ $# -gt 0 ]] || exit 2
+if [[ ! -f plugins/storage.nfs.json ]]; then
+  if [[ $1 != --prepare ]]; then "$@"; fi
+  exit 0
+fi
+if [[ -e /etc/nfs.conf.d/ir-local.conf ]] ||
+   grep -qs '^[^#[:space:]]' /etc/exports /etc/exports.d/*.exports 2>/dev/null ||
+   mountpoint -q /proc/fs/nfsd ||
+   systemctl is-active --quiet nfs-server ||
+   systemctl is-active --quiet rpcbind ||
+   [[ -e /run/rpcbind.sock || -e /run/rpcbind/rpcbind.sock ]]; then
+  echo 'Refusing to change an existing NFS or RPC service' >&2
+  exit 1
+fi
+sudo -n true
+if [[ $1 == --prepare ]]; then
+  # Do not start services on the host, even during package installation.
+  [[ ! -e /usr/sbin/policy-rc.d ]] || exit 1
+  printf '#!/bin/sh\nexit 101\n' | sudo tee /usr/sbin/policy-rc.d >/dev/null
+  trap 'sudo rm -f /usr/sbin/policy-rc.d' EXIT
+  sudo chmod 755 /usr/sbin/policy-rc.d
+  sudo apt-get update -qq
+  sudo apt-get install -y --no-install-recommends nfs-kernel-server nfs-common rpcbind util-linux
+  if ! modinfo nfsd >/dev/null 2>&1; then
+    sudo apt-get install -y --no-install-recommends "linux-modules-extra-$(uname -r)"
+  fi
+  sudo modprobe nfsd
+  docker pull busybox:1.37
+  exit 0
+fi
+[[ -z $(sudo exportfs -s) ]] || exit 1
+root=$(mktemp -d /tmp/ir-registry.XXXXXXXX)
+chmod 755 "$root"
+holder=
+nfsd_mounted=0
+nfs_started=0
+exported=0
+rpcbind_pid=
+mountd_pid=
+cleanup() {
+  local status=$?
+  trap - EXIT
+  set +e
+  if [[ $exported == 1 ]]; then sudo nsenter --net="$net" exportfs -u "127.0.0.1:$root/export" || status=1; fi
+  if [[ $nfs_started == 1 ]]; then sudo nsenter --net="$net" rpc.nfsd 0 || status=1; fi
+  for pid in "$mountd_pid" "$rpcbind_pid"; do
+    if [[ -n $pid ]]; then sudo kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; fi
+  done
+  if [[ $nfsd_mounted == 1 ]]; then sudo umount /proc/fs/nfsd || status=1; fi
+  if [[ -n $holder ]]; then docker rm -f "$holder" >/dev/null || status=1; fi
+  sudo rm -rf -- "$root"
+  exit "$status"
+}
+trap cleanup EXIT
+# Only the server's network namespace is shared. The provider never receives
+# a host namespace, host export bind, capabilities or the Docker socket.
+holder=$(docker run --pull=never -d --name ir-nfs-loopback --network none --read-only \
+  --label "ir.export=$root/export" --user 10001:10001 --cap-drop ALL \
+  --security-opt no-new-privileges --pids-limit 8 busybox:1.37 sleep 1800)
+pid=$(docker inspect -f '{{.State.Pid}}' "$holder")
+[[ $pid -gt 1 ]]
+net="/proc/$pid/ns/net"
+[[ $(sudo nsenter --net="$net" ip -o link show | awk '{print $2}') == lo: ]]
+# nfsd's control filesystem is created while in the new network namespace.
+sudo nsenter --net="$net" mount -t nfsd nfsd /proc/fs/nfsd
+nfsd_mounted=1
+sudo install -d -m 0755 "$root/export"
+sudo chown 10001:10001 "$root/export"
+sudo nsenter --net="$net" rpcbind -f >"$root/rpcbind.log" 2>&1 &
+rpcbind_pid=$!
+for _ in {1..50}; do
+  if sudo nsenter --net="$net" rpcinfo -T tcp 127.0.0.1 100000 2 >/dev/null 2>&1; then break; fi
+  sleep 0.1
+done
+sudo nsenter --net="$net" rpcinfo -T tcp 127.0.0.1 100000 2 >/dev/null
+sudo nsenter --net="$net" rpc.nfsd -H 127.0.0.1 -U -N 4 -V 3 4
+nfs_started=1
+sudo nsenter --net="$net" rpc.mountd -F -p 20048 >"$root/mountd.log" 2>&1 &
+mountd_pid=$!
+for _ in {1..50}; do
+  if sudo nsenter --net="$net" rpcinfo -T tcp 127.0.0.1 100005 3 >/dev/null 2>&1; then break; fi
+  sleep 0.1
+done
+sudo nsenter --net="$net" rpcinfo -T tcp 127.0.0.1 100005 3 >/dev/null
+sudo nsenter --net="$net" rpcinfo -T tcp 127.0.0.1 100003 3 >/dev/null
+sudo nsenter --net="$net" exportfs -i -o rw,sync,insecure,root_squash,no_subtree_check,sec=sys "127.0.0.1:$root/export"
+exported=1
+echo "Kernel NFSv3 and mountd ready on isolated loopback"
+"$@"

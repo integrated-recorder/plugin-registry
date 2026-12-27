@@ -1,30 +1,22 @@
-#!/bin/sh
-# Called by registryctl with a verified staged binary. The runner and image
-# are prepared by CI. Never pull an image or give the provider host networking.
-set -eu
-if [ "$#" -eq 1 ] && [ "$1" = "--check-server" ]; then
-    set -- --env IR_CHECK_SERVER=1
-else
-    if [ "$#" -ne 3 ] || [ "$1" != "--binary" ] || [ "$3" != "--json" ]; then
-        echo 'Expected --binary PATH --json' >&2
-        exit 2
-    fi
-    case "$2" in
-        /*) ;;
-        *) echo 'Expected absolute binary path' >&2; exit 2 ;;
-    esac
-    runner="$(dirname "$0")/storage-provider-conformance-static"
-    set -- --mount "type=bind,src=$2,dst=/input/provider,readonly" \
-        --mount "type=bind,src=$runner,dst=/input/core-runner,readonly"
-fi
-exec docker run --rm --pull=never --network none --read-only \
-    --pids-limit 256 --memory 1g --cpus 2 --ulimit nofile=4096:4096 \
-    --cap-drop ALL --cap-add NET_BIND_SERVICE --cap-add SETUID --cap-add SETGID \
-    --cap-add SETPCAP --cap-add CHOWN --cap-add DAC_OVERRIDE \
-    --security-opt no-new-privileges \
-    --tmpfs /tmp:rw,nosuid,nodev,exec,size=128m,mode=1777 \
-    --tmpfs /run:rw,nosuid,nodev,noexec,size=8m \
-    --tmpfs /var/lib/nfs/ganesha:rw,nosuid,nodev,noexec,size=16m \
-    --tmpfs /var/lib/rpcbind:rw,nosuid,nodev,noexec,size=1m \
-    "$@" \
-    integrated-recorder-nfs-conformance:local
+#!/usr/bin/env bash
+# Called only for the official NFS binary, by registryctl after hash checks.
+set -euo pipefail
+[[ $# == 3 && $1 == --binary && $2 == /* && -f $2 && $3 == --json ]] || exit 2
+runner="$(dirname "$0")/storage-provider-conformance-static"
+export_path=$(docker inspect -f '{{ index .Config.Labels "ir.export" }}' ir-nfs-loopback)
+[[ $export_path =~ ^/tmp/ir-registry\.[[:alnum:]]{8}/export$ ]] || exit 3
+inputs=$(mktemp -d)
+trap 'rm -rf -- "$inputs"' EXIT
+install -m0555 "$2" "$inputs/provider"
+install -m0555 "$runner" "$inputs/core-runner"
+chmod 0755 "$inputs"
+docker run --rm --pull=never --network container:ir-nfs-loopback --read-only \
+  --user 10001:10001 --cap-drop ALL --security-opt no-new-privileges \
+  --pids-limit 128 --memory 512m --cpus 2 --ulimit nofile=4096:4096 \
+  --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777 \
+  --mount "type=bind,src=$inputs,dst=/input,readonly" \
+  busybox:1.37 sh -ec '
+    umask 077
+    printf "{\"values\":{\"server\":\"127.0.0.1\",\"export\":\"%s\"}}\n" "$1" > /tmp/config.json
+    exec /input/core-runner --binary /input/provider --config /tmp/config.json --json
+  ' sh "$export_path"
