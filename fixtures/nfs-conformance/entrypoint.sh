@@ -2,13 +2,22 @@
 set -eu
 # Server initialization runs as container root. The downloaded provider and
 # Core runner execute only after dropping all privileges.
-rpcbind -f >/tmp/rpcbind.log 2>&1 &
+fixture_error() {
+    # Only the server-only check can print diagnostics. It has no input
+    # mounts, provider binary, test configuration or external connections.
+    if [ "${IR_CHECK_SERVER:-}" = 1 ]; then
+        tail -n 16 /tmp/*.log >&2 || true
+        rpcinfo -p 127.0.0.1 >&2 || true
+    fi
+    exit "$1"
+}
+rpcbind -f -d >/tmp/rpcbind.log 2>&1 &
 rpc_pid=$!
 for attempt in $(seq 1 50); do
-    if rpcinfo -t 127.0.0.1 100000 2 >/dev/null 2>&1; then break; fi
+    if rpcinfo -p 127.0.0.1 >/dev/null 2>&1; then break; fi
     sleep 0.1
 done
-rpcinfo -t 127.0.0.1 100000 2 >/dev/null 2>&1 || exit 31
+rpcinfo -p 127.0.0.1 >/dev/null 2>&1 || fixture_error 31
 ganesha.nfsd -F -f /fixture/ganesha.conf -L /tmp/ganesha.log -p /tmp/ganesha.pid >/tmp/ganesha-stdout.log 2>&1 &
 ganesha_pid=$!
 cleanup() {
@@ -29,7 +38,11 @@ for attempt in $(seq 1 100); do
 done
 if [ "$ready" != true ]; then
     echo 'Isolated NFSv3 fixture failed to start' >&2
-    exit 32
+    fixture_error 32
+fi
+if [ "${IR_CHECK_SERVER:-}" = 1 ]; then
+    echo 'NFSv3 and mountd are ready on the isolated loopback server'
+    exit 0
 fi
 # The source bind mount is read-only and may have restrictive host ownership.
 cp /input/provider /tmp/provider

@@ -2,15 +2,21 @@
 # Called by registryctl with a verified staged binary. The runner and image
 # are prepared by CI. Never pull an image or give the provider host networking.
 set -eu
-if [ "$#" -ne 3 ] || [ "$1" != "--binary" ] || [ "$3" != "--json" ]; then
-    echo 'Expected --binary PATH --json' >&2
-    exit 2
+if [ "$#" -eq 1 ] && [ "$1" = "--check-server" ]; then
+    set -- --env IR_CHECK_SERVER=1
+else
+    if [ "$#" -ne 3 ] || [ "$1" != "--binary" ] || [ "$3" != "--json" ]; then
+        echo 'Expected --binary PATH --json' >&2
+        exit 2
+    fi
+    case "$2" in
+        /*) ;;
+        *) echo 'Expected absolute binary path' >&2; exit 2 ;;
+    esac
+    runner="$(dirname "$0")/storage-provider-conformance-static"
+    set -- --mount "type=bind,src=$2,dst=/input/provider,readonly" \
+        --mount "type=bind,src=$runner,dst=/input/core-runner,readonly"
 fi
-case "$2" in
-    /*) ;;
-    *) echo 'Expected absolute binary path' >&2; exit 2 ;;
-esac
-runner="$(dirname "$0")/storage-provider-conformance-static"
 exec docker run --rm --pull=never --network none --read-only \
     --pids-limit 256 --memory 1g --cpus 2 \
     --cap-drop ALL --cap-add NET_BIND_SERVICE --cap-add SETUID --cap-add SETGID \
@@ -19,6 +25,6 @@ exec docker run --rm --pull=never --network none --read-only \
     --tmpfs /tmp:rw,nosuid,nodev,exec,size=128m,mode=1777 \
     --tmpfs /run:rw,nosuid,nodev,noexec,size=8m \
     --tmpfs /var/lib/nfs/ganesha:rw,nosuid,nodev,noexec,size=16m \
-    --mount "type=bind,src=$2,dst=/input/provider,readonly" \
-    --mount "type=bind,src=$runner,dst=/input/core-runner,readonly" \
+    --tmpfs /var/lib/rpcbind:rw,nosuid,nodev,noexec,size=1m \
+    "$@" \
     integrated-recorder-nfs-conformance:local

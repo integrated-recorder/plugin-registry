@@ -46,6 +46,7 @@ jobs:
             CGO_ENABLED=0 go build -C core -trimpath -o "$RUNNER_TEMP/storage-provider-conformance-static" ./cmd/storage-provider-conformance
             cp scripts/nfs-storage-conformance "$RUNNER_TEMP/nfs-storage-conformance"
             docker build --tag integrated-recorder-nfs-conformance:local fixtures/nfs-conformance
+            "$RUNNER_TEMP/nfs-storage-conformance" --check-server
           fi
 
       - name: Test and vet
