@@ -1,0 +1,40 @@
+{
+  "id": "nfs",
+  "type": "storage",
+  "publisher": {
+    "kind": "first_party"
+  },
+  "name": "NFSv3",
+  "repository": "https://github.com/integrated-recorder/storage.nfs",
+  "channels": {
+    "stable": "0.1.0"
+  },
+  "releases": [
+    {
+      "version": "0.1.0",
+      "protocol": {
+        "name": "storage",
+        "version": 1
+      },
+      "source_commit": "a09121ad04f6458387a2a9f9ea725341e2555be9",
+      "artifacts": [
+        {
+          "os": "linux",
+          "arch": "amd64",
+          "url": "https://github.com/integrated-recorder/storage.nfs/releases/download/v0.1.0/integrated-recorder-storage-nfs_linux_amd64",
+          "filename": "integrated-recorder-storage-nfs",
+          "size": 6639778,
+          "sha256": "96d43bd59d1fdd0aa90b172b001be6f4af81549fd1336ec55227abe9e025f6e3"
+        },
+        {
+          "os": "linux",
+          "arch": "arm64",
+          "url": "https://github.com/integrated-recorder/storage.nfs/releases/download/v0.1.0/integrated-recorder-storage-nfs_linux_arm64",
+          "filename": "integrated-recorder-storage-nfs",
+          "size": 6160546,
+          "sha256": "e37e65f3fcad74c2581d98cb28463ca2b2b969ef4bc5aba526b1426494ffedef"
+        }
+      ]
+    }
+  ]
+}

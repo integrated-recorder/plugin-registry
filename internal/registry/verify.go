@@ -24,6 +24,7 @@ type verifyOptions struct {
 	Client              *http.Client
 	Lookup              lookupFunc
 	AllowPrivateForTest bool
+	NFSRunner           string
 	TempDir             string
 	Warn                func(string)
 }
@@ -36,6 +37,12 @@ const maxAdapterFrameBytes = 8 << 20
 
 func VerifyArtifacts(ctx context.Context, plugins []Plugin, adapterRunner, storageRunner string) error {
 	return verifyArtifacts(ctx, plugins, adapterRunner, storageRunner, verifyOptions{})
+}
+
+// VerifyArtifactsWithNFS uses the isolated NFS fixture only for the official
+// NFS provider. All other providers retain the standard Core runner.
+func VerifyArtifactsWithNFS(ctx context.Context, plugins []Plugin, adapterRunner, storageRunner, nfsRunner string) error {
+	return verifyArtifacts(ctx, plugins, adapterRunner, storageRunner, verifyOptions{NFSRunner: nfsRunner})
 }
 
 func verifyArtifacts(ctx context.Context, plugins []Plugin, adapterRunner, storageRunner string, opts verifyOptions) error {
@@ -78,7 +85,12 @@ func verifyArtifacts(ctx context.Context, plugins []Plugin, adapterRunner, stora
 			if probe == nil {
 				return fmt.Errorf("plugin %s release %s must provide linux/amd64 for descriptor conformance", p.ID, r.Version)
 			}
-			probeErr := probeExecutable(ctx, p, r, *probe, adapterRunner, storageRunner)
+			selectedStorageRunner, err := storageRunnerFor(p, storageRunner, opts.NFSRunner)
+			if err != nil {
+				removeStagedArtifact(*probe)
+				return err
+			}
+			probeErr := probeExecutable(ctx, p, r, *probe, adapterRunner, selectedStorageRunner)
 			removeStagedArtifact(*probe)
 			if probeErr != nil {
 				return fmt.Errorf("descriptor conformance failed for %s %s: %w", p.ID, r.Version, probeErr)
@@ -247,6 +259,21 @@ type storageReport struct {
 	ProviderVersion string `json:"provider_version"`
 }
 
+func isOfficialNFS(p Plugin) bool {
+	return p.Type == "storage" && p.ID == "nfs" &&
+		p.Repository == "https://github.com/integrated-recorder/storage.nfs"
+}
+
+func storageRunnerFor(p Plugin, standard, nfs string) (string, error) {
+	if !isOfficialNFS(p) {
+		return standard, nil
+	}
+	if nfs == "" {
+		return "", errors.New("isolated NFS conformance runner is required")
+	}
+	return nfs, nil
+}
+
 func probeExecutable(ctx context.Context, p Plugin, r Release, binary, adapterRunner, storageRunner string) error {
 	if p.Type == "storage" {
 		ctx, cancel := context.WithTimeout(ctx, 150*time.Second)
@@ -257,6 +284,9 @@ func probeExecutable(ctx context.Context, p Plugin, r Release, binary, adapterRu
 		cmd.Stdout = &out
 		cmd.Stderr = io.Discard
 		if err := cmd.Run(); err != nil {
+			if isOfficialNFS(p) && cmd.ProcessState != nil {
+				return fmt.Errorf("isolated NFS conformance failed (exit %d)", cmd.ProcessState.ExitCode())
+			}
 			return errors.New("storage conformance failed")
 		}
 		var report storageReport

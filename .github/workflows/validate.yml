@@ -40,6 +40,14 @@ jobs:
           go build -o "$RUNNER_TEMP/adapter-conformance" ./cmd/adapter-conformance
           go build -o "$RUNNER_TEMP/storage-provider-conformance" ./cmd/storage-provider-conformance
 
+      - name: Prepare isolated official NFS conformance fixture
+        run: |
+          if [[ -f plugins/storage.nfs.json ]]; then
+            CGO_ENABLED=0 go build -C core -trimpath -o "$RUNNER_TEMP/storage-provider-conformance-static" ./cmd/storage-provider-conformance
+            cp scripts/nfs-storage-conformance "$RUNNER_TEMP/nfs-storage-conformance"
+            docker build --tag integrated-recorder-nfs-conformance:local fixtures/nfs-conformance
+          fi
+
       - name: Test and vet
         run: |
           go test -race ./...
@@ -64,7 +72,8 @@ jobs:
         run: |
           go run ./cmd/registryctl verify-artifacts \
             --adapter-conformance "$RUNNER_TEMP/adapter-conformance" \
-            --storage-conformance "$RUNNER_TEMP/storage-provider-conformance"
+            --storage-conformance "$RUNNER_TEMP/storage-provider-conformance" \
+            --nfs-conformance "$RUNNER_TEMP/nfs-storage-conformance"
 
       - name: Check formatting and patch whitespace
         run: |
