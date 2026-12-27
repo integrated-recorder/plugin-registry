@@ -28,9 +28,8 @@ cleanup() {
 trap cleanup EXIT
 ready=false
 for attempt in $(seq 1 100); do
-    if ! kill -0 "$ganesha_pid" 2>/dev/null || ! kill -0 "$rpc_pid" 2>/dev/null; then
-        break
-    fi
+    # A daemon can drop to another UID. With CAP_KILL removed, signal
+    # permission is not an indication of health. Test the protocols directly.
     if rpcinfo -t 127.0.0.1 100003 3 >/dev/null 2>&1 &&
        rpcinfo -t 127.0.0.1 100005 3 >/dev/null 2>&1; then
         ready=true
@@ -40,7 +39,7 @@ for attempt in $(seq 1 100); do
 done
 if [ "$ready" != true ]; then
     echo 'Isolated NFSv3 fixture failed to start' >&2
-    if ! kill -0 "$ganesha_pid" 2>/dev/null; then
+    if [ ! -d "/proc/$ganesha_pid" ]; then
         wait "$ganesha_pid" || echo "Ganesha exited with $?" >&2
     fi
     fixture_error 32
