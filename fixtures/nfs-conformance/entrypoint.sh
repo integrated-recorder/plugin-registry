@@ -11,14 +11,16 @@ fixture_error() {
     fi
     exit "$1"
 }
-rpcbind -f -d >/tmp/rpcbind.log 2>&1 &
+rpcbind -f >/tmp/rpcbind.log 2>&1 &
 rpc_pid=$!
 for attempt in $(seq 1 50); do
     if rpcinfo -p 127.0.0.1 >/dev/null 2>&1; then break; fi
     sleep 0.1
 done
 rpcinfo -p 127.0.0.1 >/dev/null 2>&1 || fixture_error 31
-ganesha.nfsd -F -f /fixture/ganesha.conf -L /tmp/ganesha.log -p /tmp/ganesha.pid >/tmp/ganesha-stdout.log 2>&1 &
+cd /tmp
+mkdir -p /run/ganesha
+ganesha.nfsd -F -f /fixture/ganesha.conf -L STDOUT -N NIV_INFO -p /run/ganesha/ganesha.pid >/tmp/ganesha.log 2>&1 &
 ganesha_pid=$!
 cleanup() {
     kill "$ganesha_pid" "$rpc_pid" 2>/dev/null || true
@@ -38,6 +40,9 @@ for attempt in $(seq 1 100); do
 done
 if [ "$ready" != true ]; then
     echo 'Isolated NFSv3 fixture failed to start' >&2
+    if ! kill -0 "$ganesha_pid" 2>/dev/null; then
+        wait "$ganesha_pid" || echo "Ganesha exited with $?" >&2
+    fi
     fixture_error 32
 fi
 if [ "${IR_CHECK_SERVER:-}" = 1 ]; then

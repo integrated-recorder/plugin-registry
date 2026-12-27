@@ -18,7 +18,7 @@ else
         --mount "type=bind,src=$runner,dst=/input/core-runner,readonly"
 fi
 exec docker run --rm --pull=never --network none --read-only \
-    --pids-limit 256 --memory 1g --cpus 2 \
+    --pids-limit 256 --memory 1g --cpus 2 --ulimit nofile=4096:4096 \
     --cap-drop ALL --cap-add NET_BIND_SERVICE --cap-add SETUID --cap-add SETGID \
     --cap-add SETPCAP --cap-add CHOWN --cap-add DAC_OVERRIDE \
     --security-opt no-new-privileges \
