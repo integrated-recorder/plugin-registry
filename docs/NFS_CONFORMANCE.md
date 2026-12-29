@@ -7,6 +7,15 @@ runner. Other providers keep the standard runner. Both publication and
 validation still verify source commits, artifact sizes and hashes, release
 metadata, all mandatory operations and the returned descriptor.
 
+NFS 0.2.0 defaults to NFSv3 with AUTH_SYS for existing two-field
+configurations. This registry check runs that path for both versions.
+The [provider release workflow](https://github.com/integrated-recorder/storage.nfs/blob/v0.2.0/.github/workflows/ci.yml)
+additionally checks NFSv4.0–4.2 against a Linux kernel server with a private
+MIT KDC, including a krb5p-only export, failed authentication, the browser
+configuration flow and byte-for-byte reads across provider versions. The
+registry does not receive Kerberos credentials. See the [provider guide](https://github.com/integrated-recorder/storage.nfs/blob/v0.2.0/README.md)
+for required NAS settings and Core compatibility.
+
 The disposable GitHub-hosted Ubuntu 24.04 workflow prepares kernel NFSv3
 and rpcbind without starting host services. `scripts/with-nfs-server` refuses
 existing services and exports. It starts a loopback-only Docker network

@@ -7,7 +7,7 @@ This repository is the source of truth for the official Integrated Recorder Plug
 ## Published catalog
 
 The official catalog lists CHZZK `0.1.2`, Owncast `0.2.0`, and SOOP Live `0.2.0` as first-party source plugins.
-The first-party [NFSv3 0.1.0](https://github.com/integrated-recorder/storage.nfs) storage provider supports direct server and export configuration. See [isolated conformance](docs/NFS_CONFORMANCE.md).
+The first-party [NFS 0.2.0](https://github.com/integrated-recorder/storage.nfs) storage provider supports NFSv3 and NFSv4.0–4.2, including Kerberos on v4. Existing configurations retain NFSv3. See [isolated conformance](docs/NFS_CONFORMANCE.md).
 
 - v3 catalog: [catalog-v3.json](https://integrated-recorder.github.io/plugin-registry/catalog-v3.json)
 - v2 compatibility catalog: [catalog.json](https://integrated-recorder.github.io/plugin-registry/catalog.json)

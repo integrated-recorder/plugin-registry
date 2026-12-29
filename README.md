@@ -7,7 +7,7 @@
 ## 현재 배포 catalog
 
 공식 카탈로그에 등록된 소스 플러그인은 CHZZK `0.1.2`, Owncast `0.2.0`, SOOP Live `0.2.0`입니다.
-공식 저장소 플러그인 [NFSv3 0.1.0](https://github.com/integrated-recorder/storage.nfs)은 서버와 내보내기 경로를 직접 설정할 수 있습니다. [격리된 호환성 시험](docs/NFS_CONFORMANCE.md)을 거쳐 배포합니다.
+공식 저장소 플러그인 [NFS 0.2.0](https://github.com/integrated-recorder/storage.nfs)은 웹에서 NFSv3·NFSv4.0–4.2와 Kerberos 인증을 설정할 수 있습니다. 기존 설정은 NFSv3로 유지됩니다. [격리된 호환성 시험](docs/NFS_CONFORMANCE.md)을 거쳐 배포합니다.
 
 - v3 catalog: [catalog-v3.json](https://integrated-recorder.github.io/plugin-registry/catalog-v3.json)
 - v2 호환 catalog: [catalog.json](https://integrated-recorder.github.io/plugin-registry/catalog.json)
