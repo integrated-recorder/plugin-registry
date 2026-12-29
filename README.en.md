@@ -6,7 +6,7 @@ This repository is the source of truth for the official Integrated Recorder Plug
 
 ## Published catalog
 
-The official catalog lists CHZZK `0.1.2` and Owncast `0.2.0` as first-party source plugins.
+The official catalog lists CHZZK `0.1.2`, Owncast `0.2.0`, and SOOP Live `0.2.0` as first-party source plugins.
 The first-party [NFSv3 0.1.0](https://github.com/integrated-recorder/storage.nfs) storage provider supports direct server and export configuration. See [isolated conformance](docs/NFS_CONFORMANCE.md).
 
 - v3 catalog: [catalog-v3.json](https://integrated-recorder.github.io/plugin-registry/catalog-v3.json)
@@ -46,6 +46,6 @@ Official first-party plugins must use repositories owned by the `integrated-reco
 - [Integrated Recorder Core](https://github.com/integrated-recorder/core) — Runtime that verifies and installs artifacts
 - [Adapter SDK for Go](https://github.com/integrated-recorder/adapter-sdk-go) — Source Plugin authoring SDK
 - [source.owncast](https://github.com/integrated-recorder/source.owncast) — first-party Owncast integration in the official Registry
-- [source.soop](https://github.com/integrated-recorder/source.soop) — under development/experimental, not ready for stable Registry distribution
+- [source.soop](https://github.com/integrated-recorder/source.soop) — First-party SOOP Live plugin. Grid recording requires Core `v0.2.6` or later.
 
 See [LICENSE](LICENSE) for this repository's license.
