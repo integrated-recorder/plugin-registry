@@ -1,0 +1,40 @@
+{
+  "id": "soop",
+  "type": "source",
+  "publisher": {
+    "kind": "first_party"
+  },
+  "name": "SOOP Live",
+  "repository": "https://github.com/integrated-recorder/source.soop",
+  "channels": {
+    "stable": "0.2.0"
+  },
+  "releases": [
+    {
+      "version": "0.2.0",
+      "protocol": {
+        "name": "source",
+        "version": 1
+      },
+      "source_commit": "983ea5b785ca4395cb3344d2bbc78b0c27d24b60",
+      "artifacts": [
+        {
+          "os": "linux",
+          "arch": "amd64",
+          "url": "https://github.com/integrated-recorder/source.soop/releases/download/v0.2.0/integrated-recorder-adapter-soop_linux_amd64",
+          "filename": "integrated-recorder-adapter-soop",
+          "size": 7635104,
+          "sha256": "caa28e165fe5382df7ad0b30e394a477bd017e3ee54cbc228c615927bc8d7a03"
+        },
+        {
+          "os": "linux",
+          "arch": "arm64",
+          "url": "https://github.com/integrated-recorder/source.soop/releases/download/v0.2.0/integrated-recorder-adapter-soop_linux_arm64",
+          "filename": "integrated-recorder-adapter-soop",
+          "size": 7078048,
+          "sha256": "0ca5198927b5c8c5c708f4d01d3cce3c0b8ba8bbb961bbbb721ce90441203a50"
+        }
+      ]
+    }
+  ]
+}

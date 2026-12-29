@@ -6,7 +6,7 @@
 
 ## 현재 배포 catalog
 
-CHZZK `0.1.2`와 Owncast `0.2.0`이 공식 카탈로그에 등록된 소스 플러그인입니다.
+공식 카탈로그에 등록된 소스 플러그인은 CHZZK `0.1.2`, Owncast `0.2.0`, SOOP Live `0.2.0`입니다.
 공식 저장소 플러그인 [NFSv3 0.1.0](https://github.com/integrated-recorder/storage.nfs)은 서버와 내보내기 경로를 직접 설정할 수 있습니다. [격리된 호환성 시험](docs/NFS_CONFORMANCE.md)을 거쳐 배포합니다.
 
 - v3 catalog: [catalog-v3.json](https://integrated-recorder.github.io/plugin-registry/catalog-v3.json)
@@ -46,6 +46,6 @@ Official first-party plugin은 `integrated-recorder` organization 소유 reposit
 - [Integrated Recorder Core](https://github.com/integrated-recorder/core) — artifact를 검증하고 설치하는 Runtime
 - [Adapter SDK for Go](https://github.com/integrated-recorder/adapter-sdk-go) — Source Plugin authoring SDK
 - [source.owncast](https://github.com/integrated-recorder/source.owncast) — official Registry의 first-party Owncast integration
-- [source.soop](https://github.com/integrated-recorder/source.soop) — 개발/실험 중이며 stable Registry 배포 전
+- [source.soop](https://github.com/integrated-recorder/source.soop) — 공식 SOOP Live 플러그인입니다. Grid 녹화에는 Core `v0.2.6` 이상이 필요합니다.
 
 이 저장소의 라이선스는 [LICENSE](LICENSE)를 참고하세요.
