@@ -7,7 +7,7 @@
   "name": "NFS",
   "repository": "https://github.com/integrated-recorder/storage.nfs",
   "channels": {
-    "stable": "0.2.0"
+    "stable": "0.2.1"
   },
   "releases": [
     {
@@ -59,6 +59,32 @@
           "filename": "integrated-recorder-storage-nfs",
           "size": 7995554,
           "sha256": "7666714cc2c3e30970867e9d0deaf45c6eb4c080492fde61ae07add2428a1031"
+        }
+      ]
+    },
+    {
+      "version": "0.2.1",
+      "protocol": {
+        "name": "storage",
+        "version": 1
+      },
+      "source_commit": "f829f0c63d6238de8533a04a5a3e8849a2bfff82",
+      "artifacts": [
+        {
+          "os": "linux",
+          "arch": "amd64",
+          "url": "https://github.com/integrated-recorder/storage.nfs/releases/download/v0.2.1/integrated-recorder-storage-nfs_linux_amd64",
+          "filename": "integrated-recorder-storage-nfs",
+          "size": 8577186,
+          "sha256": "ce668508b07efc37caeca9cdaf60c575fa547eac5ff7a6e90ca56138aa278466"
+        },
+        {
+          "os": "linux",
+          "arch": "arm64",
+          "url": "https://github.com/integrated-recorder/storage.nfs/releases/download/v0.2.1/integrated-recorder-storage-nfs_linux_arm64",
+          "filename": "integrated-recorder-storage-nfs",
+          "size": 7995554,
+          "sha256": "454c28f2d314aaf97a75d7f6e34cb2f2e165f0f97d05d96d764772f83002ad6a"
         }
       ]
     }
